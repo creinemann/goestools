@@ -279,7 +279,7 @@ Want the whole station, not just goestools? The companion
 package installs this goestools on a Raspberry Pi with one script.
 It also sets up a website you can open from any browser on your
 network. Step-by-step guide:
-[Installing USRadioguy goestools on a Raspberry Pi](https://usradioguy.com/installing-usradioguy-goestools-on-a-raspberry-pi/).
+[Installing USRadioguy goestools on a Raspberry Pi](https://usradioguy.com/goestools/).
 
 ![The Lab view: latest GOES-19 full disk, product buttons, a 24-hour timeline and loop playback](docs/images/2026-11-24-115636.jpg)
 
