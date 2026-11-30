@@ -92,7 +92,7 @@ struct Config {
     // Also save missed-message notices for the chosen platforms.
     bool dcsMissed = false;
     // Days of daily files to keep (0 = keep everything).
-    int dcsKeepDays = 14;
+    int dcsKeepDays = 35;
   };
 
   static Config load(const std::string& file);

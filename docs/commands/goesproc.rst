@@ -64,7 +64,7 @@ and saves only the platforms you list.
    directory = "./goes19/dcs"
    filter = "dcs-platforms.txt"   # relative to directory
    missed = false                 # also save "missed message" notices
-   keep_days = 14                 # delete older daily files (0 = keep)
+   keep_days = 35                 # delete older daily files (0 = keep)
    # all = true                   # save every platform (~200 MB a day)
 
 The filter file holds one platform address (8 hex digits) per line;
