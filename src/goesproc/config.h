@@ -82,6 +82,17 @@ struct Config {
 
     // Set of map overlays to apply
     std::vector<Map> maps;
+
+    // DCS handler (type = "dcs"):
+    // File with one platform address per line (hex); only these
+    // platforms are saved. Re-read whenever the file changes.
+    std::string dcsFilter;
+    // Save every platform (ignores dcsFilter). Large: ~200 MB a day.
+    bool dcsAll = false;
+    // Also save missed-message notices for the chosen platforms.
+    bool dcsMissed = false;
+    // Days of daily files to keep (0 = keep everything).
+    int dcsKeepDays = 14;
   };
 
   static Config load(const std::string& file);

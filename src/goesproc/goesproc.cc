@@ -12,6 +12,7 @@
 #include "lib/nanomsg_reader.h"
 
 #include "config.h"
+#include "handler_dcs.h"
 #include "handler_emwin.h"
 #include "handler_goesn.h"
 #include "handler_goesr.h"
@@ -87,7 +88,9 @@ int main(int argc, char** argv) {
         std::unique_ptr<Handler>(
           new EMWINHandler(handler, fileWriter)));
     } else if (handler.type == "dcs") {
-      // TODO
+      handlers.push_back(
+        std::unique_ptr<Handler>(
+          new DCSHandler(handler, fileWriter)));
     } else if (handler.type == "text") {
       const auto& origin = handler.origin;
       if (origin == "nws") {

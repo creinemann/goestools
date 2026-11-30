@@ -8,5 +8,6 @@
 // There are multiple image handlers, text handlers, etc.
 class Handler {
 public:
+  virtual ~Handler() = default;
   virtual void handle(std::shared_ptr<const lrit::File> f) = 0;
 };

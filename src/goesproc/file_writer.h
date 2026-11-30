@@ -39,6 +39,11 @@ public:
     const lrit::File& file,
     const std::string& path);
 
+  // Full path for a path relative to the output directory.
+  std::string pathFor(const std::string& path) {
+    return buildPath(path);
+  }
+
 protected:
   bool tryWrite(const std::string& path);
 

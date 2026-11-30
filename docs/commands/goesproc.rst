@@ -49,6 +49,41 @@ handler, etc.
 
 **TODO** -- describe configuration options for every handler
 
+DCS handler
+-----------
+
+GOES HRIT carries the Data Collection System (DCS): tens of thousands
+of reports a day from river gauges, rain gauges and weather stations.
+The ``dcs`` handler decodes the HRIT DCS file format (in use since 2019)
+and saves only the platforms you list.
+
+.. code-block:: toml
+
+   [[handler]]
+   type = "dcs"
+   directory = "./goes19/dcs"
+   filter = "dcs-platforms.txt"   # relative to directory
+   missed = false                 # also save "missed message" notices
+   keep_days = 14                 # delete older daily files (0 = keep)
+   # all = true                   # save every platform (~200 MB a day)
+
+The filter file holds one platform address (8 hex digits) per line;
+anything after the address or after ``#`` is ignored. It is re-read
+whenever it changes, so goesproc does not need a restart.
+
+Output, inside ``directory``:
+
+* ``messages/YYYY-MM-DD.jsonl``: one JSON object per report (UTC day the
+  platform transmitted), with the address, carrier start and end times,
+  signal strength, frequency offset, channel, spacecraft, data rate and
+  the message text.
+* ``heard.json``: every platform heard in the last 48 hours (rewritten
+  every 15 minutes).
+* ``status.json``: counters (files, reports, CRC errors), every minute.
+
+``dcsdump`` prints DCS files saved with ``goeslrit --dcs``, e.g.
+``dcsdump --json --addr CE1234AB *.lrit``.
+
 Example
 =======
 

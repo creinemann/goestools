@@ -4,6 +4,7 @@ set(GOESPROC_SRCS
   filename.cc
   file_writer.cc
   goesproc.cc
+  handler_dcs.cc
   gradient.cc
   handler_emwin.cc
   handler_goesn.cc
@@ -37,7 +38,7 @@ endif()
 add_executable(goesproc ${GOESPROC_SRCS})
 add_sanitizers(goesproc)
 install(TARGETS goesproc COMPONENT goestools RUNTIME DESTINATION bin)
-target_link_libraries(goesproc lrit util assembler packet_reader dir)
+target_link_libraries(goesproc dcs lrit util assembler packet_reader dir)
 target_link_libraries(goesproc zip)
 target_link_libraries(goesproc nlohmann_json)
 target_link_libraries(goesproc timer)

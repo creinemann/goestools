@@ -118,6 +118,33 @@ Images go to `fd/USRG_GeoFusion/`, named `..._USRG_GeoFusion_...`.
 At night GeoColor is dark, so GeoFusion shows the cold cloud tops over
 a black Earth. It adds about one second per full disk.
 
+### GOES DCS: river gauges and weather stations (new, 30 Nov 2026)
+GOES HRIT also relays the **Data Collection System**: tens of thousands of
+platforms (USGS river gauges, rain gauges, weather and snow stations)
+sending their readings through the satellite. goestools could not read
+it since NOAA changed the format in 2019. Now:
+
+* goesproc decodes the **HRIT DCS format** (every block CRC-checked)
+  with a new `dcs` handler.
+* You choose which platforms to keep, so the huge stream doesn't fill
+  your card: a list of addresses in `dcs-platforms.txt`, re-read
+  whenever it changes.
+* The Ground Station's **Earth Lab DCS page** picks platforms for you
+  by **area** (a radius around you, or whole states) and by **what they
+  measure** (river level, rain, temperature, wind, snow...), using the
+  NWS HADS platform list. It shows each platform's latest readings and
+  a 3-day trend.
+* `dcsdump` prints saved DCS files (`goeslrit --dcs`).
+
+```toml
+[[handler]]
+type = "dcs"
+directory = "./goes19/dcs"
+filter = "dcs-platforms.txt"
+```
+
+See [goesproc's DCS handler](docs/commands/goesproc.rst) for all options.
+
 ### Builds on today's systems
 * Works with CMake 3.10 through **CMake 4.x**. The original no longer
   configures on CMake 4.

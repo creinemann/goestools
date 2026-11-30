@@ -181,6 +181,23 @@ bool loadHandlers(const toml::Value& v, Config& out) {
       h.json = json->as<bool>();
     }
 
+    auto dcsFilter = th->find("filter");
+    if (dcsFilter) {
+      h.dcsFilter = dcsFilter->as<std::string>();
+    }
+    auto dcsAll = th->find("all");
+    if (dcsAll) {
+      h.dcsAll = dcsAll->as<bool>();
+    }
+    auto dcsMissed = th->find("missed");
+    if (dcsMissed) {
+      h.dcsMissed = dcsMissed->as<bool>();
+    }
+    auto dcsKeep = th->find("keep_days");
+    if (dcsKeep) {
+      h.dcsKeepDays = dcsKeep->as<int>();
+    }
+
     auto crop = th->find("crop");
     if (crop) {
       auto vs = crop->as<std::vector<int>>();
