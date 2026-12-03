@@ -627,8 +627,11 @@ void GOESRImageHandler::overlayMaps(const GOESRProduct& product, cv::Mat& mat) {
   auto inh = product.getHeader<lrit::ImageNavigationHeader>();
   auto lon = inh.getLongitude();
 
-  // GOES-16 reports -75.2 but is actually at -75.0
-  if (fabsf(lon - (-75.2)) < 1e-3) {
+  // GOES-16 reports -75.2 but is actually at -75.0. Only GOES-16: GOES-19 really
+  // is at 75.2 W, and moving it to -75.0 put its map lines about 0.2 degrees
+  // (roughly 10 pixels at full disk) west of the coastlines (checked against
+  // USRG GeoColor images, Dec 2026).
+  if (satelliteID_ == 16 && fabsf(lon - (-75.2)) < 1e-3) {
     lon = -75.0;
   }
 
