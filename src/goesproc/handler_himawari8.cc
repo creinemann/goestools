@@ -2,6 +2,8 @@
 
 #include <cstdlib>
 
+#include "skip_log.h"
+
 #include <iostream>
 #include <sstream>
 
@@ -292,6 +294,11 @@ void Himawari8ImageHandler::handleFalseColor(
   // Nothing pending, or pending image is from another scan
   // (its partner never arrived): keep this one and wait.
   if (!pending_ || std::llabs((long long)pending_->time - (long long)time) > config_.timeTolerance) {
+    if (pending_) {
+      // the pending image's partner never arrived, or arrived stamped with another time
+      recordColourSkip(*fileWriter_, config_.dir, pending_->region.nameShort,
+                       pending_->channel.nameShort, pending_->time, channel.nameShort, time);
+    }
     pending_ = std::make_unique<Pending>(
       Pending{first, last, region, channel, time, std::move(image)});
     return;

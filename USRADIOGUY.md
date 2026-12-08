@@ -165,7 +165,11 @@ See [goesproc's DCS handler](docs/commands/goesproc.rst) for all options.
   apart (for example 19:30:20 and 19:30:21), and that scan's colour images
   were never made. Channels up to 15 seconds apart are now paired, for GOES
   and Himawari. To change it, add `time_tolerance = 30` (seconds) to the
-  handler; keep it well under the time between scans.
+  handler; keep it well under the time between scans. When a pair still
+  can't be matched (one band never arrived, or NOAA stamped it minutes
+  off), goesproc now notes it in `<out>/<satellite>/colour-skips.json`, and
+  the ground station's Earth Lab shows an amber "colour images skipped"
+  notice.
 * **GOES-19 map lines (Dec 2026):** drawn at 75.2° W, where GOES-19
   really is. The move to 75.0° W was meant only for GOES-16.
 * **Map overlays:** `map_drawer.cc` failed to compile whenever PROJ was

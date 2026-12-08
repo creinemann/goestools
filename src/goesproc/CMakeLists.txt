@@ -5,6 +5,7 @@ set(GOESPROC_SRCS
   file_writer.cc
   goesproc.cc
   handler_dcs.cc
+  skip_log.cc
   gradient.cc
   handler_emwin.cc
   handler_goesn.cc
