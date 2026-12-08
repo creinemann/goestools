@@ -158,17 +158,17 @@ See [goesproc's DCS handler](docs/commands/goesproc.rst) for all options.
   `goesproc-goesr.conf` you keep in `share/goestools/` is left alone.
 
 ### Bug fixes
-* **Colour images skipped when channel times disagree (Dec 2026):**
-  false colour, GeoColor and GeoFusion pair band 2 and band 13 of the same
+* **Color images skipped when channel times disagree (Dec 2026):**
+  false color, GeoColor and GeoFusion pair band 2 and band 13 of the same
   scan by their start times, and goesproc used to require an exact match.
   NOAA's rebroadcast sometimes gives the two channels start times a second
-  apart (for example 19:30:20 and 19:30:21), and that scan's colour images
+  apart (for example 19:30:20 and 19:30:21), and that scan's color images
   were never made. Channels up to 15 seconds apart are now paired, for GOES
   and Himawari. To change it, add `time_tolerance = 30` (seconds) to the
   handler; keep it well under the time between scans. When a pair still
   can't be matched (one band never arrived, or NOAA stamped it minutes
-  off), goesproc now notes it in `<out>/<satellite>/colour-skips.json`, and
-  the ground station's Earth Lab shows an amber "colour images skipped"
+  off), goesproc now notes it in `<out>/<satellite>/color-skips.json`, and
+  the ground station's Earth Lab shows an amber "color images skipped"
   notice.
 * **GOES-19 map lines (Dec 2026):** drawn at 75.2° W, where GOES-19
   really is. The move to 75.0° W was meant only for GOES-16.

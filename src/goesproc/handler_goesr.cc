@@ -534,7 +534,7 @@ void GOESRImageHandler::handleImageForFalseColor(GOESRProduct p1) {
   // by a second or so in NOAA's rebroadcast, so allow config_.timeTolerance seconds.
   if (std::llabs((long long)p0.getFrameStart().tv_sec - (long long)p1.getFrameStart().tv_sec) > config_.timeTolerance) {
     // p0's partner never arrived, or arrived stamped with another time: note it
-    recordColourSkip(*fileWriter_, config_.dir, p0.getRegion().nameShort,
+    recordColorSkip(*fileWriter_, config_.dir, p0.getRegion().nameShort,
                      p0.getChannel().nameShort, p0.getFrameStart().tv_sec,
                      p1.getChannel().nameShort, p1.getFrameStart().tv_sec);
     falseColor_[key] = std::move(p1);

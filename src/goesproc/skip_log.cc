@@ -38,7 +38,7 @@ std::vector<std::string> plainParts(const std::string& dir) {
 
 } // namespace
 
-void recordColourSkip(
+void recordColorSkip(
     FileWriter& fileWriter,
     const std::string& handlerDir,
     const std::string& region,
@@ -46,8 +46,8 @@ void recordColourSkip(
     const std::string& channelB, time_t timeB) {
   auto parts = plainParts(handlerDir);
   const std::string sat = parts.empty() ? "" : parts.front();
-  const std::string product = parts.empty() ? "colour" : parts.back();
-  const std::string rel = sat.empty() ? "colour-skips.json" : sat + "/colour-skips.json";
+  const std::string product = parts.empty() ? "color" : parts.back();
+  const std::string rel = sat.empty() ? "color-skips.json" : sat + "/color-skips.json";
   const std::string path = fileWriter.pathFor(rel);
   const time_t now = time(nullptr);
   const std::string kind = channelA == channelB ? "missing" : "mismatch";
