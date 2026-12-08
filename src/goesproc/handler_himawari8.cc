@@ -1,5 +1,7 @@
 #include "handler_himawari8.h"
 
+#include <cstdlib>
+
 #include <iostream>
 #include <sstream>
 
@@ -289,7 +291,7 @@ void Himawari8ImageHandler::handleFalseColor(
 
   // Nothing pending, or pending image is from another scan
   // (its partner never arrived): keep this one and wait.
-  if (!pending_ || pending_->time != time) {
+  if (!pending_ || std::llabs((long long)pending_->time - (long long)time) > config_.timeTolerance) {
     pending_ = std::make_unique<Pending>(
       Pending{first, last, region, channel, time, std::move(image)});
     return;

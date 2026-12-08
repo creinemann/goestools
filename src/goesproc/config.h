@@ -52,6 +52,13 @@ struct Config {
     // Write LRIT header contents as JSON file.
     bool json = false;
 
+    // USRadioguy: two-channel images (false color, GeoColor, GeoFusion) pair the
+    // channels of one scan by their start time. NOAA's rebroadcast sometimes gives
+    // the two channels of the same scan start times a second or so apart, which made
+    // goesproc drop that scan. Channels within this many seconds of each other are
+    // paired. Keep it well under the time between scans (mesoscale can be 30 s).
+    int timeTolerance = 15;
+
     // Crop (applied before scaling)
     Area crop;
 

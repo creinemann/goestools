@@ -156,6 +156,11 @@ bool loadHandlers(const toml::Value& v, Config& out) {
       h.channels = channels->as<std::vector<std::string>>();
     }
 
+    auto tol = th->find("time_tolerance");
+    if (tol) {
+      h.timeTolerance = tol->as<int>();
+    }
+
     auto dir = th->find("dir");
     if (dir) {
       h.dir = dir->as<std::string>();

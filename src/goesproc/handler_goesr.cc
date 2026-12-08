@@ -1,5 +1,7 @@
 #include "handler_goesr.h"
 
+#include <cstdlib>
+
 #include <iostream>
 #include <stdexcept>
 
@@ -526,8 +528,9 @@ void GOESRImageHandler::handleImageForFalseColor(GOESRProduct p1) {
   auto p0 = std::move(falseColor_[key]);
   falseColor_.erase(key);
 
-  // Verify that observation time is identical.
-  if (p0.getFrameStart().tv_sec != p1.getFrameStart().tv_sec) {
+  // Verify that both channels are from the same scan. Their start times can differ
+  // by a second or so in NOAA's rebroadcast, so allow config_.timeTolerance seconds.
+  if (std::llabs((long long)p0.getFrameStart().tv_sec - (long long)p1.getFrameStart().tv_sec) > config_.timeTolerance) {
     falseColor_[key] = std::move(p1);
     return;
   }
