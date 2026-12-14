@@ -124,6 +124,9 @@ option(BUILD_GOESPROC "Build goesproc" ON)
 if(${BUILD_GOESPROC})
   add_subdirectory(src/goesproc)
 
+  # Multi-satellite composites (USRadioguy, Dec 2026)
+  add_subdirectory(src/goescomposite)
+
   # Process and install GOES-R series example config.
   # Installed as *.example so "make install" never overwrites a live
   # config kept at share/goestools/goesproc-goesr.conf.
@@ -146,6 +149,12 @@ if(${BUILD_GOESPROC})
   # scripts/make_usradioguy_lut.py)
   install(
     DIRECTORY share/usradioguy
+    DESTINATION share/goestools
+    COMPONENT goestools)
+
+  # goescomposite example recipes (USRadioguy, Dec 2026)
+  install(
+    DIRECTORY share/composite
     DESTINATION share/goestools
     COMPONENT goestools)
 

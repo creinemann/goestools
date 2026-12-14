@@ -20,6 +20,45 @@ on the right. All received in Horicon on 23 Nov 2026.*
 
 ## What's new
 
+### goescomposite: satellites stitched into one map (new, 14 Dec 2026)
+A new program, `goescomposite`, stitches full disks from more than one
+satellite into one flat (equirectangular) map, the way Sanchez's
+"reproject stitch" does, but built into goestools and run on the Pi
+itself. Each run picks the newest set of images that belong together
+(within 15 minutes), reprojects them, blends the seams so the satellite
+with the straighter view wins, and draws one set of borders on top.
+
+A station with one dish uses what its satellite relays:
+
+| Station | Satellites | Maps |
+|---|---|---|
+| GOES-18 | GOES-18 + Himawari-9 (relayed by GOES-18) | GeoColor, Channel 13 enhanced IR, water vapor |
+| GOES-19 | GOES-19 + GOES-18 (Channel 13 relayed by GOES-19) | GeoColor, Channel 13 enhanced IR, water vapor (GOES-19 only) |
+| Both | Himawari-9 + GOES-18 + GOES-19 | GeoFusion, Channel 13 enhanced IR, water vapor |
+
+* **Same colors on every satellite.** The enhanced IR and water vapor
+  maps are colored from the grey images, using the colors of your own
+  satellite's goesproc enhanced image, so the seams don't show.
+  Himawari's relay uses a different grey scale and is matched to GOES
+  where the two overlap.
+* **GOES-18 GeoColor from IR alone.** GOES-19 relays only GOES-18's
+  Channel 13, so on a GOES-19 station the GOES-18 side of the GeoColor
+  map is made from IR clouds over Blue Marble (the GeoColor data for
+  GOES-18), lit by day and dark at night.
+* **Burned-in map lines removed** from the relayed images.
+* Recipes (TOML) are installed in `share/goestools/composite/`:
+  `goescomposite-goes18.conf`, `goescomposite-goes19.conf` and
+  `goescomposite-three-satellites.conf`. Set `root` to your goesproc
+  output folder, then:
+
+```sh
+goescomposite --config /etc/goestools/goescomposite.conf --verbose
+```
+
+Images go to `<root>/composite/<station>/<map>/<date>/`, with a web-size
+`latest.jpg` and `latest.json` next to them. The ground station
+installer sets this up and runs it every 10 minutes.
+
 ### USRG_GeoColor: natural Earth colors (new, 26 Nov 2026)
 ![USRadioguy LUT (top) and USRG_GeoColor (bottom): GOES-19, GOES-18 and Himawari-9, received in Horicon](docs/images/usrg_geocolor.jpg)
 
