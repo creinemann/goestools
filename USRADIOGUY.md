@@ -45,6 +45,13 @@ A station with one dish uses what its satellite relays:
   Channel 13, so on a GOES-19 station the GOES-18 side of the GeoColor
   map is made from IR clouds over Blue Marble (the GeoColor data for
   GOES-18), lit by day and dark at night.
+* **City lights at night (GeoColor maps only).** GeoColor is nearly black
+  at night, so the GeoColor maps get the IR clouds from Channel 13 on the
+  night side, and city lights from NASA's Black Marble 2016 where the sky
+  is clear, fading in through twilight. Black Marble: NASA Earth
+  Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from
+  Miguel Román, NASA GSFC (public domain); reduced to 7200x3600 and the
+  dark land and ice removed, in `share/goestools/composite/night_lights.jpg`.
 * **Burned-in map lines removed** from the relayed images.
 * Recipes (TOML) are installed in `share/goestools/composite/`:
   `goescomposite-goes18.conf`, `goescomposite-goes19.conf` and

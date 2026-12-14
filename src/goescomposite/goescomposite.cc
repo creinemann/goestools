@@ -67,6 +67,7 @@ struct InputCfg {
   std::string pattern;       // optional regex the file name must match
   std::string kind = "color";
   std::string lutDir;        // gradient: matching goesproc enhanced images
+  std::string nightIrDir;    // color: Channel 13 (grey) to show clouds on the night side
   bool delines = false;      // remove burned-in map lines
   bool match = true;         // match to the first input in the overlap
   int maxOffset = -1;        // seconds; -1 = composite default
@@ -80,6 +81,8 @@ struct CompositeCfg {
   double res = 0.05;         // degrees per pixel
   int maxOffset = 900;
   bool lines = true;
+  std::string nightLights;   // equirectangular city lights (grey); empty = none
+  double nightStrength = 1.0;
   std::vector<InputCfg> inputs;
 };
 
@@ -155,6 +158,8 @@ Recipe loadRecipe(const std::string& file) {
     cc.res = optNum(c, "resolution", cc.res);
     cc.maxOffset = opt<int>(c, "max_offset", cc.maxOffset);
     cc.lines = opt<bool>(c, "map_lines", cc.lines);
+    cc.nightLights = opt<std::string>(c, "night_lights", "");
+    cc.nightStrength = optNum(c, "night_strength", cc.nightStrength);
     if (cc.lonMax <= cc.lonMin) cc.lonMax += 360;
     auto ins = c->find("input");
     if (!ins || ins->size() == 0) throw std::runtime_error(cc.name + ": no [[composite.input]]");
@@ -168,6 +173,7 @@ Recipe loadRecipe(const std::string& file) {
       in.pattern = opt<std::string>(t, "pattern", "");
       in.kind = opt<std::string>(t, "kind", in.kind);
       in.lutDir = opt<std::string>(t, "lut_dir", "");
+      in.nightIrDir = opt<std::string>(t, "night_ir_dir", "");
       in.delines = opt<bool>(t, "delines", in.delines);
       in.match = opt<bool>(t, "match", in.match);
       in.maxOffset = opt<int>(t, "max_offset", -1);
@@ -437,6 +443,7 @@ struct Source {
   Found file;
   cv::Mat img;               // CV_8U (grey kinds) or CV_8UC3 (color)
   cv::Mat tint;              // ir_geocolor: Blue Marble in this view
+  cv::Mat nightIr;           // color: grey IR for night-side clouds
   cv::Mat match;             // 1x256 CV_8U or CV_8UC3 (identity if unset)
   int n = 0;
 };
@@ -554,7 +561,44 @@ void matchInputs(const Grid& fine, std::vector<Source>& src) {
   }
 }
 
-Result compose(const Grid& g, std::vector<Source>& src, const cv::Mat& gradLut, time_t when) {
+// IR clouds as GeoColor shows them: opacity and brightness from the
+// goesproc Channel 13 grey (clear ocean ~0.2, cloud 0.27..0.6).
+inline void irCloud(float v, float day, float& a, cv::Vec3f& cloud) {
+  a = std::pow(std::min(1.0f, std::max(0.0f, (v - 0.22f) / 0.22f)), 1.1f);
+  float cl = std::min(1.0f, std::max(0.0f, 0.55f + (v - 0.22f) * 2.0f)) * 255 * (0.6f + 0.4f * day);
+  cloud = cv::Vec3f(cl + 30 * (1 - day), cl + 10 * (1 - day), cl);
+}
+
+// City lights on the night side where the sky is clear: the lights map
+// (equirectangular, grey) is added in warm colors, fading in through
+// twilight and hidden under bright (cloudy) pixels.
+void addLights(const Grid& g, int y0, cv::Mat& out, const cv::Mat& lights, double strength, const Sun& sun) {
+  const double W = lights.cols, H = lights.rows;
+  for (int r = 0; r < out.rows; r++) {
+    double lat = g.lat(y0 + r);
+    int ly = std::min(lights.rows - 1, std::max(0, (int)((90 - lat) / 180 * H)));
+    const uint8_t* lp = lights.ptr<uint8_t>(ly);
+    cv::Vec3f* o = out.ptr<cv::Vec3f>(r);
+    for (int x = 0; x < out.cols; x++) {
+      double lon = g.lon(x);
+      int lx = (int)(std::fmod(lon + 540, 360) / 360 * W);
+      if (lx >= lights.cols) lx = lights.cols - 1;
+      float L = lp[lx] / 255.0f;
+      if (L < 0.03f) continue;
+      float night = (float)std::min(1.0, std::max(0.0, (0.05 - sun.cosz(lat, lon)) / 0.15));
+      if (night <= 0) continue;
+      float Y = 0.114f * o[x][0] + 0.587f * o[x][1] + 0.299f * o[x][2];
+      float clear = std::min(1.0f, std::max(0.0f, (110 - Y) / 70));
+      float a = (float)strength * night * clear * std::pow(L, 0.8f) * 255;
+      o[x][0] += a * 0.45f;
+      o[x][1] += a * 0.80f;
+      o[x][2] += a * 1.00f;
+    }
+  }
+}
+
+Result compose(const Grid& g, std::vector<Source>& src, const cv::Mat& gradLut, time_t when,
+               const cv::Mat& lights = cv::Mat(), double lightStrength = 1.0) {
   Result res;
   res.img = cv::Mat::zeros(g.h, g.w, CV_8UC3);
   res.cover = cv::Mat::zeros(g.h, g.w, CV_8U);
@@ -579,6 +623,30 @@ Result compose(const Grid& g, std::vector<Source>& src, const cv::Mat& gradLut, 
       cv::Mat col;
       if (s.cfg.kind == "color") {
         col = px;
+        if (!s.nightIr.empty()) {
+          // GeoColor is nearly black at night: put the IR clouds in
+          float k = float(s.nightIr.cols) / s.n;
+          cv::Mat tx = (mx + 0.5f) * k - 0.5f, ty = (my + 0.5f) * k - 0.5f, irp;
+          cv::remap(s.nightIr, irp, tx, ty, cv::INTER_LINEAR, cv::BORDER_CONSTANT);
+          col = px.clone();
+          for (int r = 0; r < rows; r++) {
+            const uint8_t* ir = irp.ptr<uint8_t>(r);
+            cv::Vec3b* o = col.ptr<cv::Vec3b>(r);
+            double lat = g.lat(y0 + r);
+            for (int x = 0; x < g.w; x++) {
+              if (!ir[x]) continue;
+              float day = (float)std::min(1.0, std::max(0.0, (sun.cosz(lat, g.lon(x)) + 0.05) / 0.2));
+              if (day >= 1) continue;
+              float a;
+              cv::Vec3f cloud;
+              irCloud(ir[x] / 255.0f, day, a, cloud);
+              a *= 1 - day;
+              cv::Vec3f c = cv::Vec3f(o[x]) * (1 - a) + cloud * a;
+              // keep whichever is brighter, so GeoColor's own night clouds stay
+              for (int k2 = 0; k2 < 3; k2++) o[x][k2] = cv::saturate_cast<uint8_t>(std::max((float)o[x][k2], c[k2]));
+            }
+          }
+        }
       } else if (s.cfg.kind == "gradient") {
         cv::Mat g3;
         cv::cvtColor(px, g3, cv::COLOR_GRAY2BGR);
@@ -602,14 +670,11 @@ Result compose(const Grid& g, std::vector<Source>& src, const cv::Mat& gradLut, 
             if (pw[x] <= 0) { o[x] = cv::Vec3b(0, 0, 0); continue; }
             float day = (float)std::min(1.0, std::max(0.0, (sun.cosz(lat, g.lon(x)) + 0.05) / 0.2));
             cv::Vec3f base = tp ? cv::Vec3f(tp[x]) : cv::Vec3f(60, 40, 20);
-            cv::Vec3f night = base * 0.12f + cv::Vec3f(28, 12, 4);
+            cv::Vec3f night = base * 0.06f + cv::Vec3f(6, 3, 1);   // near black, like GeoColor at night
             cv::Vec3f ground = base * day + night * (1 - day);
-            float v = ir[x] / 255.0f;
-            // goesproc Channel 13 grey: clear ocean ~0.2, cloud 0.27..0.6
-            float a = std::min(1.0f, std::max(0.0f, (v - 0.22f) / 0.22f));
-            a = std::pow(a, 1.1f);
-            float cl = std::min(1.0f, std::max(0.0f, 0.55f + (v - 0.22f) * 2.0f)) * 255 * (0.6f + 0.4f * day);
-            cv::Vec3f cloud(cl + 30 * (1 - day), cl + 10 * (1 - day), cl);
+            float a;
+            cv::Vec3f cloud;
+            irCloud(ir[x] / 255.0f, day, a, cloud);
             cv::Vec3f c = ground * (1 - a) + cloud * a;
             o[x] = cv::Vec3b(cv::saturate_cast<uint8_t>(c[0]), cv::saturate_cast<uint8_t>(c[1]),
                              cv::saturate_cast<uint8_t>(c[2]));
@@ -631,6 +696,7 @@ Result compose(const Grid& g, std::vector<Source>& src, const cv::Mat& gradLut, 
     cv::Mat ch[] = {wsafe, wsafe, wsafe};
     cv::merge(ch, 3, ws3);
     cv::divide(acc, ws3, out);
+    if (!lights.empty()) addLights(g, y0, out, lights, lightStrength, sun);
     out.convertTo(res.img.rowRange(y0, y0 + rows), CV_8UC3);
     cv::Mat cov = wsum > 0.002;
     cov.copyTo(res.cover.rowRange(y0, y0 + rows));
@@ -753,6 +819,16 @@ bool makeOne(const Recipe& r, const CompositeCfg& c, const Found& primary,
     if (s.img.cols != s.img.rows) { std::cerr << "not a full disk: " << f->path << "\n"; return false; }
     s.n = s.img.cols;
     if (in.delines) delines(s.img);
+    if (in.kind == "color" && !in.nightIrDir.empty()) {
+      auto irs = findImages(r, in.nightIrDir, "", r.days);
+      const Found* irf = nearest(irs, f->t, 300);
+      if (irf) {
+        s.nightIr = cv::imread(irf->path, cv::IMREAD_GRAYSCALE);
+        if (!s.nightIr.empty()) delines(s.nightIr);
+      } else if (verbose) {
+        std::cerr << "  " << satName(in.satellite) << ": no Channel 13 image for night clouds\n";
+      }
+    }
     if (in.kind == "ir_geocolor") {
       s.tint = loadTint(r, in.satellite, primary.t);
       if (s.tint.empty()) std::cerr << "no GeoColor tint for " << in.satellite << " in " << r.share << "\n";
@@ -788,7 +864,12 @@ bool makeOne(const Recipe& r, const CompositeCfg& c, const Found& primary,
   g.w = (int)std::lround((c.lonMax - c.lonMin) / c.res);
   g.h = (int)std::lround((c.latMax - c.latMin) / c.res);
   matchInputs(g, src);
-  Result res = compose(g, src, gradLut, primary.t);
+  cv::Mat lights;
+  if (!c.nightLights.empty()) {
+    lights = cv::imread(c.nightLights, cv::IMREAD_GRAYSCALE);
+    if (lights.empty()) std::cerr << c.name << ": cannot read night_lights " << c.nightLights << "\n";
+  }
+  Result res = compose(g, src, gradLut, primary.t, lights, c.nightStrength);
   if (c.lines) drawLines(r, g, res);
 
   // Crop to the columns any satellite sees.
